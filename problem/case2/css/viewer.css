@@ -418,18 +418,6 @@ input[type="range"] {
   line-height: 1.5;
 }
 
-.rq-answered {
-  width: 100%;
-  max-width: 520px;
-  margin: 0 auto 0.6rem;
-  padding: 0.6em 0.9em;
-  font-size: 0.95rem;
-  color: #2d5c2d;
-  background: #eef7ee;
-  border: 1px solid #bcd9bc;
-  border-radius: 0.4em;
-}
-
 .navigation button:disabled {
   background-color: #9bb4c6;
   cursor: default;

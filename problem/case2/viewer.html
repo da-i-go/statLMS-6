@@ -121,8 +121,6 @@
         </button>
       </div>
 
-      <p class="rq-answered" id="rqAnswered" hidden></p>
-
       <div class="navigation" id="plainNav" hidden>
         <button onclick="location.href = 'answer.html'">
           <!-- 次にとぶサイト -->
@@ -143,18 +141,18 @@
       // 表示する画像セット（1フォルダ＝1セット。複数書くと上部に切替ボタンが並ぶ）
       const imageSets = {
         "CT-axial": {
-          label: "今回",
+          label: "横断",
           folder: "CT-axial",
           prefix: "CT-axial",
-          totalSlices: 30,
+          totalSlices: 157,
           padding: 5,
           extension: "png",
         },
-        "CT-prior": {
-          label: "3年前",
-          folder: "CT-prior",
-          prefix: "CT-prior",
-          totalSlices: 151,
+        "CT-coronal": {
+          label: "冠状断",
+          folder: "CT-coronal",
+          prefix: "CT-coronal",
+          totalSlices: 87,
           padding: 5,
           extension: "png",
         },
@@ -385,7 +383,6 @@
         const elMessage = document.getElementById("rqMessage");
         const elNav = document.getElementById("rqNav");
         const elSubmit = document.getElementById("rqSubmit");
-        const elAnswered = document.getElementById("rqAnswered");
         const elPlainNav = document.getElementById("plainNav");
         const elSubmitLabel = elSubmit.querySelector(".label");
         const elOverlay = document.getElementById("loadingOverlay");
@@ -393,25 +390,17 @@
         let selected = "";
         let sending = false;
 
-        function showPlainOnly() {
+        // 設問を出さない場合（設問が無い症例／すでに回答済み）は
+        // 「解答」ボタンだけを出す。前回選んだ内容は見せない。
+        function showAnswerButtonOnly() {
           elLoading.hidden = true;
           elSection.hidden = true;
           elNav.hidden = true;
-          elPlainNav.hidden = false;
-        }
-
-        function showAnswered(answer) {
-          elLoading.hidden = true;
-          elSection.hidden = true;
-          elNav.hidden = true;
-          elAnswered.hidden = false;
-          elAnswered.textContent = "回答済み：" + (answer.label || answer.id);
           elPlainNav.hidden = false;
         }
 
         function showQuestion() {
           elLoading.hidden = true;
-          elAnswered.hidden = true;
           elPlainNav.hidden = true;
           elTitle.textContent = question.text || "設問";
 
@@ -453,7 +442,7 @@
           !Array.isArray(question.options) ||
           question.options.length === 0
         ) {
-          showPlainOnly();
+          showAnswerButtonOnly();
           return;
         }
 
@@ -461,7 +450,7 @@
         const cached = STAT.getCachedState ? STAT.getCachedState() : null;
         if (cached) {
           const a = answerOf(cached);
-          if (a) showAnswered(a);
+          if (a) showAnswerButtonOnly();
           else showQuestion();
         }
 
@@ -476,7 +465,7 @@
           }
           const a = answerOf(state);
           if (a) {
-            showAnswered(a);
+            showAnswerButtonOnly();
             return;
           }
           if (!selected) showQuestion();
