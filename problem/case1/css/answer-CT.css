@@ -441,3 +441,19 @@ h1 {
     height: min(320px, 52vh);
   }
 }
+
+/* ===== 必ず読んでほしいセクション（放射線科医からのアドバイス）===== */
+.result-section.important {
+  background: #fff7f6;
+  border: 1px solid #f3c2bd;
+  border-left: 6px solid #d93025;
+  box-shadow: 0 0 8px rgba(217, 48, 37, 0.14);
+}
+
+.result-section.important h2 {
+  color: #b3261e;
+}
+
+.result-section.important .explanation li::marker {
+  color: #d93025;
+}
