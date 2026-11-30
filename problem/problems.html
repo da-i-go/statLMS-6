@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>問題一覧</title>
+
+    <link rel="stylesheet" href="problems.css" />
+    <script src="config.js"></script>
+    <script src="guard.js"></script>
+  </head>
+
+  <body>
+    <main class="container" id="mainView">
+      <h1 class="title">問題一覧</h1>
+
+      <!-- STAT画像の解説ページへ -->
+      <div class="guide-link">
+        <a href="stat-guide.html">📘 STAT画像とは</a>
+        <span class="guide-note">報告すべき所見の一覧とガイドラインの要点</span>
+      </div>
+
+      <div class="grid" id="problems"></div>
+
+      <!-- お知らせ（0件なら自動で非表示） -->
+      <section class="notice" id="noticeBox" aria-label="お知らせ" hidden>
+        <h2 class="notice-title">お知らせ</h2>
+        <ul class="notice-list" id="noticeList"></ul>
+      </section>
+
+      <div style="text-align: center; margin-top: 16px">
+        <a href="#" class="btn" id="logoutBtn">ログアウト</a>
+      </div>
+    </main>
+
+    <!-- 読み込み中オーバーレイ（初期表示で見せる想定） -->
+    <div id="loading" class="loading" aria-live="polite" aria-busy="true">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loading-text">読み込み中です…</p>
+    </div>
+
+    <script>
+      // ===================== 症例リスト =====================
+      // 症例の増減・タイトル変更は config.js の CASES を編集してください。
+      // 修了ページは全症例の実施後に解放されます。
+      const list = STAT.CASES.concat([
+        {
+          id: "complete",
+          title: "修了ページ",
+          desc: "全症例の実施後に開けます。",
+          href: "complete/index.html",
+          unlockAfterAll: true,
+        },
+      ]);
+
+      const requiredProblemIds = STAT.requiredProblemIds;
+
+      // ===================== お知らせ =====================
+      // ★ 第6回のお知らせはここを編集してください（期限は自動で1行目に入ります）
+      const noticesBase = [
+        // { date: "2026-00-00", text: "新しい症例を追加しました。" },
+        {
+          text: "Key画像で🔍がある画像はクリックで拡大表示、またはCT画像が表示されます。",
+        },
+      ];
+
+      // ===================== 要素取得 =====================
+      const root = document.getElementById("problems");
+      const container = document.querySelector("main.container");
+      const loader = document.getElementById("loading");
+
+      const noticeBox = document.getElementById("noticeBox");
+      const noticeList = document.getElementById("noticeList");
+
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (logoutBtn) {
+        logoutBtn.href = STAT.loginUrl();
+        logoutBtn.addEventListener("click", () => STAT.logout());
+      }
+
+      // ===================== カード描画 =====================
+      function renderCards(doneMap) {
+        root.innerHTML = "";
+        const allDone = requiredProblemIds.every((id) => doneMap[id]);
+
+        list.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "card";
+          const isLocked = p.unlockAfterAll && !allDone;
+          if (isLocked) card.classList.add("locked");
+
+          if (doneMap[p.id] && p.id !== "complete") {
+            const b = document.createElement("div");
+            b.className = "badge";
+            b.textContent = "済";
+            card.appendChild(b);
+          }
+
+          card.innerHTML += `
+            <h3>${p.title}</h3>
+            <p>${p.desc || ""}</p>
+            ${
+              isLocked
+                ? '<span class="btn btn-disabled" aria-disabled="true">未解放</span>'
+                : `<a class="btn" href="${p.href}">${p.unlockAfterAll ? "開く" : "開始する"}</a>`
+            }
+          `;
+          root.appendChild(card);
+        });
+      }
+
+      // ===================== お知らせ描画（0件なら枠ごと非表示） =====================
+      function renderNotices(items) {
+        const deadlineText = STAT.deadlineText;
+        const autoDeadline = {
+          isDeadline: true,
+          text: deadlineText
+            ? `期限は ${deadlineText} までです。`
+            : "期限情報が未設定です。",
+        };
+
+        const normalized = [autoDeadline]
+          .concat(Array.isArray(items) ? items : [])
+          .map((x) => ({
+            date: x?.date || "",
+            text: x?.text || "",
+            isDeadline: Boolean(x?.isDeadline),
+          }))
+          .filter((x) => x.text.trim() !== "");
+
+        if (!noticeBox || !noticeList) return;
+
+        if (normalized.length === 0) {
+          noticeBox.hidden = true;
+          noticeList.innerHTML = "";
+          return;
+        }
+
+        noticeBox.hidden = false;
+        noticeList.innerHTML = "";
+
+        normalized.forEach((n) => {
+          const li = document.createElement("li");
+          li.className =
+            "notice-item" +
+            (n.date ? "" : " no-date") +
+            (n.isDeadline ? " deadline" : "");
+          li.innerHTML = `
+            <span class="notice-date">${n.date}</span>
+            <span class="notice-text">${n.text}</span>
+          `;
+          noticeList.appendChild(li);
+        });
+      }
+
+      // ===================== 進捗の再取得＆描画（最小表示時間つき） =====================
+      let refreshTimer = 0;
+
+      async function refresh(minimumMs = 300) {
+        loader.hidden = false;
+        const start = performance.now();
+
+        const done = await STAT.fetchStatus();
+        renderCards(done);
+        renderNotices(noticesBase);
+
+        const elapsed = performance.now() - start;
+        const remain = Math.max(0, minimumMs - elapsed);
+
+        setTimeout(() => {
+          loader.hidden = true;
+          container.classList.add("ready");
+        }, remain);
+      }
+
+      // ===================== 初回処理 =====================
+      refresh();
+
+      // ===================== 復帰時の再読み込み =====================
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted) refresh(150);
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => refresh(150), 120);
+        }
+      });
+
+      window.addEventListener("focus", () => {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => refresh(150), 120);
+      });
+    </script>
+  </body>
+</html>

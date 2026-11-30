@@ -1,0 +1,98 @@
+:root {
+  --bg: #f7f9fc;
+  --card-bg: #ffffff;
+  --card-border: #e5e7eb;
+  --text-muted: #5b6776;
+  --primary: #1976d2;
+  --primary-shadow: rgba(25, 118, 210, 0.18);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #111;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Helvetica Neue",
+    Arial,
+    "Segoe UI",
+    Roboto,
+    "Hiragino Kaku Gothic ProN",
+    Meiryo,
+    sans-serif;
+}
+
+/* ボタン */
+.btn {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition:
+    filter 0.15s ease,
+    transform 0.02s ease,
+    box-shadow 0.15s ease;
+  box-shadow: 0 6px 14px var(--primary-shadow);
+}
+.btn:hover {
+  filter: brightness(0.96);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  outline-offset: 2px;
+}
+
+/* 期限切れ表示 */
+.expired {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg);
+}
+
+.expired-card {
+  width: min(720px, 100%);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  padding: 18px;
+  text-align: center;
+}
+
+.expired-title {
+  margin: 0 0 10px;
+  font-size: clamp(18px, 3vw, 24px);
+  font-weight: 900;
+}
+
+.expired-text {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-size: 14px;
+  white-space: pre-line; /* \n を表示 */
+}
+
+.expired-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.expired-foot {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}

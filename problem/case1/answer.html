@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>診断結果</title>
+    <link rel="stylesheet" href="css/answer-CT.css" />
+    <!-- CT画像対応のCSS -->
+    <script src="../config.js"></script>
+    <script src="../guard.js"></script>
+  </head>
+
+  <body>
+    <h1>診断結果</h1>
+
+    <section class="result-section">
+      <h2>■ 所見</h2>
+      <p>上行大動脈〜大動脈弓にかけて解離を認める。</p>
+    </section>
+
+    <section class="result-section">
+      <h2>■ 診断名</h2>
+      <p>大動脈解離（Stanford A型）</p>
+    </section>
+
+    <section class="result-section">
+      <h2>■ Key画像</h2>
+      <div class="carousel-container">
+        <div class="carousel-wrapper">
+          <button class="carousel-button prev">❮</button>
+          <div class="carousel-track-container">
+            <ul class="carousel-track">
+              <!-- ✅ 単発画像（拡大のみ）でもクリックで拡大表示されます
+                   画像を増やすときは <li class="carousel-slide"> ごとコピーしてください。
+                   src に "CT/CT-00001.png" のような連番画像を指定し、
+                   下の imageSets に同じセットを定義すると、
+                   クリックで連番スライダー付きビューアが開きます。 -->
+              <li class="carousel-slide">
+                <img src="CTA-axial/CTA-axial-00055.png" alt="造影CT 横断：上行大動脈の解離" />
+                <p class="caption">造影CT 横断（クリックで全スライス）</p>
+              </li>
+              <li class="carousel-slide">
+                <img src="CTA-coronal/CTA-coronal-00040.png" alt="造影CT 冠状断：大動脈の解離" />
+                <p class="caption">造影CT 冠状断（クリックで全スライス）</p>
+              </li>
+            </ul>
+          </div>
+          <button class="carousel-button next">❯</button>
+        </div>
+        <div class="carousel-indicators"></div>
+      </div>
+    </section>
+
+    <section class="result-section">
+      <h2>■ 放射線科医からワンポイントアドバイス</h2>
+      <div class="explanation">
+        <ul>
+          <li>単純CTで大動脈壁沿いに血腫を疑う高吸収域があるかどうか、石灰化内膜の内側偏位がないかどうか確認しよう。（造影のみでは見えないこともある。）</li>
+          <li>造影でflapがないかどうかを確認しよう。</li>
+          <li>大動脈解離は意識レベル低下など多様な症状でくるため、いつでも見る癖をつけよう。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== Modal ===== -->
+    <div class="ct-modal" id="ctModal" aria-hidden="true" data-mode="series">
+      <div class="ct-modal-backdrop" data-close="1"></div>
+
+      <div
+        class="ct-modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="画像ビューア"
+      >
+        <button
+          class="ct-modal-close"
+          type="button"
+          aria-label="閉じる"
+          data-close="1"
+        >
+          ×
+        </button>
+
+        <!-- ※ “待ち”でUIが消えるのを避けるため、ロード表示は軽めに使う -->
+        <div class="ct-loading" id="ctModalLoading" style="display: none">
+          <div class="ct-spinner"></div>
+          <div class="ct-loading-text">Loading...</div>
+        </div>
+
+        <div class="ct-modal-content" id="ctModalContent" style="display: none">
+          <h2 class="ct-title" id="ctModalTitle">画像</h2>
+
+          <div class="ct-viewer">
+            <img alt="拡大画像" id="ctModalImage" src="" />
+          </div>
+
+          <div class="ct-slider" id="ctSliderWrap">
+            <button class="ct-arrow" type="button" id="ctPrev">←</button>
+            <input id="ctModalSlider" min="1" step="1" type="range" />
+            <button class="ct-arrow" type="button" id="ctNext">→</button>
+          </div>
+
+          <div class="ct-info" id="ctModalInfo">現在のスライス: 1</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 問題一覧へ戻る -->
+    <div class="back-button">
+      <a href="../problems.html" id="problemsBackLink">問題一覧へ戻る</a>
+    </div>
+
+    <!-- スライド操作スクリプト -->
+    <script>
+      const track = document.querySelector(".carousel-track");
+      const slides = Array.from(track.children);
+      const nextButton = document.querySelector(".carousel-button.next");
+      const prevButton = document.querySelector(".carousel-button.prev");
+      const indicatorsContainer = document.querySelector(
+        ".carousel-indicators",
+      );
+
+      slides.forEach((_, index) => {
+        const dot = document.createElement("span");
+        dot.classList.add("indicator");
+        if (index === 0) dot.classList.add("active");
+        dot.addEventListener("click", () => {
+          currentIndex = index;
+          updateSlidePosition();
+        });
+        indicatorsContainer.appendChild(dot);
+      });
+
+      const indicators = indicatorsContainer.querySelectorAll(".indicator");
+      let currentIndex = 0;
+
+      function updateSlidePosition() {
+        const slideWidth = slides[0].getBoundingClientRect().width;
+        track.style.transform =
+          "translateX(-" + slideWidth * currentIndex + "px)";
+        indicators.forEach((dot, index) => {
+          dot.classList.toggle("active", index === currentIndex);
+        });
+      }
+
+      nextButton.addEventListener("click", () => {
+        currentIndex = (currentIndex + 1) % slides.length;
+        updateSlidePosition();
+      });
+
+      prevButton.addEventListener("click", () => {
+        currentIndex = (currentIndex - 1 + slides.length) % slides.length;
+        updateSlidePosition();
+      });
+
+      let startX = 0;
+      track.addEventListener("touchstart", (e) => {
+        startX = e.touches[0].clientX;
+      });
+
+      track.addEventListener("touchend", (e) => {
+        const endX = e.changedTouches[0].clientX;
+        const diff = endX - startX;
+        if (diff > 50) {
+          currentIndex = (currentIndex - 1 + slides.length) % slides.length;
+          updateSlidePosition();
+        } else if (diff < -50) {
+          currentIndex = (currentIndex + 1) % slides.length;
+          updateSlidePosition();
+        }
+      });
+
+      window.addEventListener("load", updateSlidePosition);
+      window.addEventListener("resize", updateSlidePosition);
+    </script>
+
+    <!-- ✅ 画像モーダル（連番/単発 両対応） -->
+    <script>
+      (() => {
+        /**
+         *  - Key画像に「フォルダ名/フォルダ名-00001.jpeg」を置く
+         *  - そのフォルダ名を自動で「セット名」として扱う
+         * セット追加はここ（imageSets）だけ増やす。
+         */
+        // ★ Key画像から連番ビューアを開かせたい画像セットを定義します。
+        //   例：CT/CT-00001.png ～ CT/CT-00128.png を置いた場合
+        //     CT: { label: "解説CT", folder: "CT", prefix: "CT",
+        //           totalSlices: 128, padding: 5, extension: "png" }
+        //   連番画像を使わない症例では空のままでOK（クリックで単純拡大になります）。
+        const imageSets = {
+          "CTA-axial": {
+            label: "造影CT 横断",
+            folder: "CTA-axial",
+            prefix: "CTA-axial",
+            totalSlices: 157,
+            padding: 5,
+            extension: "png",
+          },
+          "CTA-coronal": {
+            label: "造影CT 冠状断",
+            folder: "CTA-coronal",
+            prefix: "CTA-coronal",
+            totalSlices: 87,
+            padding: 5,
+            extension: "png",
+          },
+        };
+
+        // ===== Modal elements =====
+        const modal = document.getElementById("ctModal");
+        const loading = document.getElementById("ctModalLoading");
+        const content = document.getElementById("ctModalContent");
+        const title = document.getElementById("ctModalTitle");
+        const imgEl = document.getElementById("ctModalImage");
+        const sliderWrap = document.getElementById("ctSliderWrap");
+        const slider = document.getElementById("ctModalSlider");
+        const info = document.getElementById("ctModalInfo");
+        const prevBtn = document.getElementById("ctPrev");
+        const nextBtn = document.getElementById("ctNext");
+
+        let currentSet = "";
+        let currentSlice = 1;
+        const imageCache = {};
+
+        function parseSrc(src) {
+          // "answer/answer-00025.jpeg" -> { set:"answer", slice:25 }
+          if (!src) return null;
+          const s = String(src).split("?")[0];
+          const m = s.match(/^([^/]+)\/([^/]+)-(\d+)\.(jpe?g|png|webp)$/i);
+          if (!m) return null;
+          const folder = m[1];
+          const prefix = m[2];
+          const set = Object.keys(imageSets).find((key) => {
+            const config = imageSets[key];
+            return (
+              (config.folder || key) === folder &&
+              (config.prefix || key) === prefix
+            );
+          });
+          if (!set) return null;
+          return { set, slice: parseInt(m[3], 10), ext: m[4].toLowerCase() };
+        }
+
+        function getImageFilename(n, set = currentSet) {
+          const padding = imageSets[set]?.padding ?? 5;
+          const padded = String(n).padStart(padding, "0");
+          const config = imageSets[set] || {};
+          const folder = config.folder || set;
+          const prefix = config.prefix || set;
+          const extension = config.extension || "jpeg";
+          return `${folder}/${prefix}-${padded}.${extension}`;
+        }
+
+        function preloadImages(set) {
+          if (!imageSets[set]) return Promise.resolve();
+          if (imageCache[set]) return Promise.resolve();
+
+          const { totalSlices } = imageSets[set];
+          imageCache[set] = [];
+          let loaded = 0;
+
+          return new Promise((resolve) => {
+            for (let i = 1; i <= totalSlices; i++) {
+              const im = new Image();
+              im.onload = im.onerror = () => {
+                loaded++;
+                if (loaded === totalSlices) resolve();
+              };
+              im.src = getImageFilename(i, set);
+              imageCache[set][i] = im;
+            }
+          });
+        }
+
+        function setMode(mode) {
+          modal.dataset.mode = mode; // "series" or "single"
+        }
+
+        function showModal() {
+          modal.classList.add("open");
+          modal.setAttribute("aria-hidden", "false");
+          document.body.classList.add("no-scroll");
+          content.style.display = "flex";
+          loading.style.display = "none";
+        }
+
+        function closeModal() {
+          modal.classList.remove("open");
+          modal.setAttribute("aria-hidden", "true");
+          document.body.classList.remove("no-scroll");
+          imgEl.src = "";
+        }
+
+        function updateSeriesSlice(n) {
+          const total = imageSets[currentSet]?.totalSlices ?? 1;
+          currentSlice = Math.max(1, Math.min(total, n));
+          const cached = imageCache[currentSet]?.[currentSlice];
+          imgEl.src = cached?.src || getImageFilename(currentSlice, currentSet);
+          slider.value = String(currentSlice);
+          info.textContent = `現在のスライス: ${currentSlice} / ${total}`;
+        }
+
+        function openAsSingle(src) {
+          setMode("single");
+          title.textContent = "画像";
+          sliderWrap.style.display = "none";
+          info.style.display = "none";
+          imgEl.src = src;
+          showModal();
+        }
+
+        function openAsSeries(set, slice, initialSrc) {
+          if (!imageSets[set]) {
+            // セット未定義なら単発として扱う（表示だけは崩さない）
+            openAsSingle(initialSrc);
+            return;
+          }
+
+          setMode("series");
+          title.textContent = imageSets[set].label || "連番画像";
+          sliderWrap.style.display = "flex";
+          info.style.display = "block";
+
+          currentSet = set;
+          currentSlice = slice;
+
+          const total = imageSets[set].totalSlices;
+          slider.min = "1";
+          slider.max = String(total);
+          slider.value = String(slice);
+
+          // ✅ preload待ちせず、開いた瞬間にUIを出して表示（スライドバーが無い問題を回避）
+          imgEl.src = initialSrc;
+          info.textContent = `現在のスライス: ${slice} / ${total}`;
+          showModal();
+
+          // 裏でキャッシュ（失敗してもUIは出る）
+          preloadImages(set).catch(() => {});
+        }
+
+        function openFromImgElement(el) {
+          const src = el.getAttribute("src") || "";
+          const parsed = parseSrc(src);
+
+          if (parsed && imageSets[parsed.set]) {
+            openAsSeries(parsed.set, parsed.slice || 1, src);
+          } else {
+            openAsSingle(src);
+          }
+        }
+
+        // ✅ Key画像だけでなく、ページ内の画像（result-section内）をクリックで拡大
+        document.querySelectorAll(".result-section img").forEach((img) => {
+          img.style.cursor = "zoom-in";
+          img.addEventListener("click", () => openFromImgElement(img));
+        });
+
+        // close controls
+        modal.addEventListener("click", (e) => {
+          if (e.target && e.target.dataset && e.target.dataset.close === "1")
+            closeModal();
+        });
+
+        window.addEventListener("keydown", (e) => {
+          if (!modal.classList.contains("open")) return;
+          if (e.key === "Escape") closeModal();
+
+          if (modal.dataset.mode === "series") {
+            if (e.key === "ArrowLeft") updateSeriesSlice(currentSlice - 1);
+            if (e.key === "ArrowRight") updateSeriesSlice(currentSlice + 1);
+          }
+        });
+
+        // slider / arrows（series の時だけ動かす）
+        slider.addEventListener("input", () => {
+          if (modal.dataset.mode !== "series") return;
+          updateSeriesSlice(parseInt(slider.value, 10));
+        });
+        prevBtn.addEventListener("click", () => {
+          if (modal.dataset.mode !== "series") return;
+          updateSeriesSlice(currentSlice - 1);
+        });
+        nextBtn.addEventListener("click", () => {
+          if (modal.dataset.mode !== "series") return;
+          updateSeriesSlice(currentSlice + 1);
+        });
+      })();
+    </script>
+
+    <!-- スプレッドシート記録スクリプト -->
+    <script>
+      // ★ problemId は config.js の CASES に書いた id と必ず同じ値にしてください。
+      STAT.markDone("6-1");
+    </script>
+
+  </body>
+</html>

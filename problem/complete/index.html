@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>修了ページ</title>
+    <link rel="stylesheet" href="complete.css" />
+    <script src="../config.js"></script>
+    <script src="../guard.js"></script>
+  </head>
+
+  <body>
+    <main class="complete">
+      <section class="complete-card" id="completeCard" hidden>
+        <p class="eyebrow">STAT画像学習システム</p>
+        <h1>全症例の実施が完了しました</h1>
+        <p class="lead">お疲れさまでした。今回の症例学習はすべて終了です。</p>
+
+        <article class="markdown-content" aria-label="修了後資料">
+          <h2>今回からの変更点</h2>
+
+          <p>
+            これまで画像を見て答えを見るだけでしたが、新たに回答する運用に変更してみました。
+            何か意見等ありましたらぜひアンケートへの記入をお願いします。
+          </p>
+
+          <hr />
+
+          <h3>アンケート</h3>
+
+          <div class="survey-box">
+            <p>今回の学習について、アンケートへのご協力をお願いします。</p>
+
+            <p class="survey-link" id="surveyLinkWrap" hidden>
+              <a id="surveyLink" href="#" target="_blank" rel="noopener"
+                >アンケートフォームを開く</a
+              >
+            </p>
+
+            <p class="survey-placeholder" id="surveyPlaceholder" hidden>
+              アンケートフォームのURLはまだ設定されていません。
+            </p>
+
+            <button class="qr-toggle" id="qrToggle" type="button">
+              QRコードを表示
+            </button>
+
+            <div class="qr-panel" id="qrPanel" hidden>
+              <img
+                data-qr-path="qr/survey-qr.png"
+                alt="アンケートフォームのQRコード"
+                id="surveyQrImage"
+                hidden
+              />
+              <p class="qr-note" hidden></p>
+            </div>
+          </div>
+
+          <hr />
+
+          <h3>参考資料</h3>
+
+          <ul>
+            <li>
+              日本医学放射線学会・日本診療放射線技師会：「生命予後にかかわる緊急性の高い疾患の画像（STAT画像）所見報告ガイドライン」<br />
+              （『放射線科医から診療放射線技師へのタスク・シフト／シェアのためのガイドライン集』第2版 所収）
+            </li>
+            <li>
+              ガイドラインの要点は
+              <a href="../stat-guide.html">「STAT画像とは」のページ</a>にまとめてあります
+            </li>
+          </ul>
+        </article>
+
+        <a class="btn" href="../problems.html">問題一覧へ戻る</a>
+      </section>
+
+      <section class="complete-card locked" id="lockedCard" hidden>
+        <p class="eyebrow">未解放</p>
+        <h1>まだ開けません</h1>
+        <p class="lead">
+          全ての症例を実施すると、このページを開けるようになります。
+        </p>
+        <a class="btn" href="../problems.html">問題一覧へ戻る</a>
+      </section>
+
+      <div class="loading" id="loading" aria-live="polite" aria-busy="true">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>進捗を確認中です…</p>
+      </div>
+    </main>
+
+    <script>
+      // 必須症例は config.js の CASES から自動で決まります。
+      const requiredProblemIds = STAT.requiredProblemIds;
+      const SURVEY_URL = window.SITE_CONFIG?.SURVEY_URL || "";
+
+      const loading = document.getElementById("loading");
+      const completeCard = document.getElementById("completeCard");
+      const lockedCard = document.getElementById("lockedCard");
+      const surveyLinkWrap = document.getElementById("surveyLinkWrap");
+      const surveyLink = document.getElementById("surveyLink");
+      const surveyPlaceholder = document.getElementById("surveyPlaceholder");
+      const qrToggle = document.getElementById("qrToggle");
+      const qrPanel = document.getElementById("qrPanel");
+      const surveyQrImage = document.getElementById("surveyQrImage");
+
+      if (SURVEY_URL && surveyLink && surveyLinkWrap) {
+        surveyLink.href = SURVEY_URL;
+        surveyLink.textContent = SURVEY_URL;
+        surveyLinkWrap.hidden = false;
+      } else if (surveyPlaceholder) {
+        surveyPlaceholder.hidden = false;
+      }
+
+      if (qrToggle && qrPanel) {
+        qrToggle.addEventListener("click", () => {
+          const willOpen = qrPanel.hidden;
+          qrPanel.hidden = !willOpen;
+          if (willOpen && surveyQrImage && !surveyQrImage.getAttribute("src")) {
+            surveyQrImage.hidden = false;
+            surveyQrImage.src = surveyQrImage.dataset.qrPath || "";
+          }
+          qrToggle.textContent = willOpen
+            ? "QRコードを非表示"
+            : "QRコードを表示";
+        });
+      }
+
+      if (surveyQrImage) {
+        surveyQrImage.addEventListener("error", () => {
+          surveyQrImage.hidden = true;
+          const note = qrPanel?.querySelector(".qr-note");
+          if (note) {
+            note.hidden = false;
+            note.textContent =
+              "QRコード画像はまだ配置されていません。qr/survey-qr.png を追加してください。";
+          }
+        });
+      }
+
+      async function init() {
+        const done = await STAT.fetchStatus();
+        const allDone = requiredProblemIds.every((id) => done[id]);
+        loading.hidden = true;
+        completeCard.hidden = !allDone;
+        lockedCard.hidden = allDone;
+        if (allDone) {
+          STAT.markDone("complete");
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>

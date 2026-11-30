@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>患者情報</title>
+    <link rel="stylesheet" href="css/patient.css" />
+    <script src="../config.js"></script>
+    <script src="../guard.js"></script>
+  </head>
+
+  <body>
+    <h1>患者情報</h1>
+
+    <!-- ★ 行は <div class="row"> を増やす／減らすだけで調整できます。
+         個人が特定できる情報（氏名・ID・正確な日付など）は書かないこと。 -->
+    <div class="patient-card">
+      <div class="row">
+        <span class="label">患者</span>
+        <span class="value">60代 女性</span>
+      </div>
+
+      <div class="row">
+        <span class="label">主訴</span>
+        <span class="value">突然具合が悪くなり横になった。<br />嘔気が出現し顔面蒼白、嘔吐しレベルが低下。</span>
+      </div>
+
+      <div class="row">
+        <span class="label">検査内容</span>
+        <span class="value">CT（単純・造影）</span>
+      </div>
+
+      <div class="highlight-question">
+        STAT報告すべき所見は？
+      </div>
+    </div>
+
+    <div class="next-button">
+      <a href="viewer.html">▶ 検査画像へ</a>　<!-- 次にとぶサイト-->
+    </div>
+  </body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>STAT画像学習システム</title>
+    <link rel="stylesheet" href="CSS/index.css" />
+    <script src="config.js"></script>
+  </head>
+
+  <body>
+    <main class="container">
+      <section class="card">
+        <h1 class="title">ログイン</h1>
+        <p class="subtitle">職員IDを入力してください。</p>
+
+        <form id="loginForm" class="form">
+          <input
+            name="uid"
+            placeholder="例: AK1234"
+            required
+            class="input"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            inputmode="latin"
+          />
+          <button type="submit" class="btn btn-primary">入室する</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- 認証中オーバーレイ -->
+    <div
+      id="loading"
+      class="loading"
+      aria-live="polite"
+      aria-busy="true"
+      hidden
+    >
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loading-text">認証中です…</p>
+    </div>
+
+    <script>
+      // ★ 設定はすべて config.js にまとめてあります（APIのURL・期限・遷移先）
+      const API = window.SITE_CONFIG?.API_URL || "";
+      const SITE_DEADLINE = window.SITE_CONFIG?.SITE_DEADLINE || "";
+      const PROBLEMS_URL = window.SITE_CONFIG?.PROBLEMS_URL || "";
+      const EXPIRED_REDIRECT_URL = "./expired.html";
+      const IS_LOCAL =
+        location.protocol === "file:" ||
+        location.hostname === "localhost" ||
+        location.hostname === "127.0.0.1";
+
+      const form = document.getElementById("loginForm");
+      const input = form.querySelector('input[name="uid"]');
+      const button = form.querySelector('button[type="submit"]');
+      const loader = document.getElementById("loading");
+
+      // フェードアウトしてページ遷移
+      function goNext(url) {
+        document.body.classList.add("fade-out");
+        setTimeout(() => location.replace(url), 250);
+      }
+
+      function getProblemsUrl() {
+        // ローカル確認中は、公開URLが設定されていても隣のフォルダを見る
+        // （そうしないと動作確認のたびに公開サイトへ飛んでしまう）
+        if (IS_LOCAL) {
+          return "../problem/index.html";
+        }
+        if (PROBLEMS_URL) {
+          return new URL(PROBLEMS_URL, location.href).toString();
+        }
+        return new URL("/problem/index.html", location.origin).toString();
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function formatDeadlineJP(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      }
+
+      function isExpired(iso) {
+        const t = new Date(iso).getTime();
+        if (Number.isNaN(t)) return false;
+        return Date.now() >= t;
+      }
+
+      function redirectToExpired() {
+        const deadlineText = formatDeadlineJP(SITE_DEADLINE);
+        const url = new URL(EXPIRED_REDIRECT_URL, location.href);
+        url.searchParams.set("deadline", SITE_DEADLINE);
+        url.searchParams.set("deadlineText", deadlineText);
+        url.searchParams.set("from", location.href);
+        url.searchParams.set("ts", String(Date.now()));
+        location.replace(url.toString());
+      }
+
+      if (isExpired(SITE_DEADLINE)) {
+        redirectToExpired();
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        let uid = new FormData(form).get("uid") || "";
+        uid = uid
+          .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (s) =>
+            String.fromCharCode(s.charCodeAt(0) - 0xfee0),
+          )
+          .replace(/\s+/g, "")
+          .trim();
+
+        if (!uid) return alert("IDを入力してください");
+
+        // ローカル作成・確認中だけ、ID「9999」でAPI認証を通さずログインできます。
+        if (IS_LOCAL && uid === "9999") {
+          sessionStorage.setItem("authenticated", "true");
+          sessionStorage.setItem("uid", uid);
+          sessionStorage.setItem("name", "開発用ユーザー");
+          goNext(getProblemsUrl());
+          return;
+        }
+
+        setLoading(true);
+
+        try {
+          const r = await fetch(API + "?route=verify", {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ uid }),
+          });
+
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          const j = await r.json();
+
+          if (j.ok) {
+            sessionStorage.setItem("authenticated", "true");
+            sessionStorage.setItem("uid", uid);
+            sessionStorage.setItem("name", j.name);
+            goNext(getProblemsUrl());
+          } else {
+            alert(j.error || "IDが無効です");
+            input.focus();
+          }
+        } catch (err) {
+          console.error(err);
+          alert("通信エラー。時間をおいて再試行してください。");
+          input.focus();
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      function setLoading(isLoading) {
+        if (!loader) return;
+        loader.hidden = !isLoading;
+        button.disabled = isLoading;
+        button.dataset.originalText ??= button.textContent;
+        button.textContent = isLoading
+          ? "認証中…"
+          : button.dataset.originalText;
+        input.readOnly = isLoading;
+      }
+    </script>
+  </body>
+</html>
