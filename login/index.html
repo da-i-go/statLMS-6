@@ -120,7 +120,7 @@
 
         if (!uid) return alert("IDを入力してください");
 
-        // ローカル作成・確認中だけ、ID「9999」でAPI認証を通さずログインできます。
+        // ローカル確認用（公開環境では無効）
         if (IS_LOCAL && uid === "9999") {
           sessionStorage.setItem("authenticated", "true");
           sessionStorage.setItem("uid", uid);

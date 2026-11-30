@@ -243,8 +243,7 @@
   }
 
   // ---------- 2) 未ログイン ----------
-  // ローカル確認用: URL末尾に ?force=1 を付けると認証チェックを飛ばせます。
-  // （公開後のGitHub Pages上では無効。直リンクで入られないようにするため）
+  // ローカル確認用（公開環境では無効）
   const params = new URLSearchParams(location.search);
   if (IS_LOCAL && params.get("force") === "1") return;
 

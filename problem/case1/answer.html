@@ -31,11 +31,6 @@
           <button class="carousel-button prev">❮</button>
           <div class="carousel-track-container">
             <ul class="carousel-track">
-              <!-- ✅ 単発画像（拡大のみ）でもクリックで拡大表示されます
-                   画像を増やすときは <li class="carousel-slide"> ごとコピーしてください。
-                   src に "CT/CT-00001.png" のような連番画像を指定し、
-                   下の imageSets に同じセットを定義すると、
-                   クリックで連番スライダー付きビューアが開きます。 -->
               <li class="carousel-slide">
                 <img src="CTA-axial/CTA-axial-00055.png" alt="造影CT 横断：上行大動脈の解離" />
                 <p class="caption">造影CT 横断（クリックで全スライス）</p>
@@ -178,16 +173,7 @@
     <!-- ✅ 画像モーダル（連番/単発 両対応） -->
     <script>
       (() => {
-        /**
-         *  - Key画像に「フォルダ名/フォルダ名-00001.jpeg」を置く
-         *  - そのフォルダ名を自動で「セット名」として扱う
-         * セット追加はここ（imageSets）だけ増やす。
-         */
-        // ★ Key画像から連番ビューアを開かせたい画像セットを定義します。
-        //   例：CT/CT-00001.png ～ CT/CT-00128.png を置いた場合
-        //     CT: { label: "解説CT", folder: "CT", prefix: "CT",
-        //           totalSlices: 128, padding: 5, extension: "png" }
-        //   連番画像を使わない症例では空のままでOK（クリックで単純拡大になります）。
+        // Key画像をクリックしたときに開く連番セット
         const imageSets = {
           "CTA-axial": {
             label: "造影CT 横断",
